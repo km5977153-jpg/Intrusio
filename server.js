@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const app = express();
-const PORT = process.env.PORT || 10000;
+const PORT = Number(process.env.PORT) || 10000;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -58,11 +58,18 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-app.get("*", (req, res, next) => {
-  if (req.path.startsWith("/api/")) return next();
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+// Fallback SPA compatible Express 4 et Express 5 (évite l'erreur sur app.get("*"))
+app.use((req, res, next) => {
+  if (req.method !== "GET" || req.path.startsWith("/api/")) return next();
+  res.sendFile(path.join(__dirname, "public", "index.html"), (err) => {
+    if (err) next(err);
+  });
 });
 
-app.listen(PORT, "0.0.0.0", () => {
+const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`INTRUSION IA démarré sur le port ${PORT}`);
+});
+
+server.on("error", (err) => {
+  console.error("SERVER_LISTEN_ERROR", err?.code || err?.message || err);
 });
