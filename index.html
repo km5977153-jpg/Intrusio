@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050b18">
+  <title>INTRUSION IA</title>
+  <style>
+    :root{color-scheme:dark;font-family:Arial,sans-serif}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(circle at 50% 0,#092b5c,#050914 55%,#02040a);color:#eef5ff;min-height:100vh}
+    header{padding:20px;border-bottom:1px solid #173765;display:flex;justify-content:space-between;align-items:center}
+    .brand{font-weight:800;letter-spacing:2px;color:#fff}.brand span{color:#1685ff}
+    main{max-width:850px;margin:35px auto;padding:18px}
+    h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px}
+    .muted{color:#9db2d1}
+    #messages{display:flex;flex-direction:column;gap:12px;margin:25px 0;min-height:220px}
+    .bubble{padding:15px 17px;border:1px solid #1b3e70;background:#09172b;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+    .user{border-color:#176fd0;background:#0b2342}
+    textarea{width:100%;min-height:110px;background:#071326;color:#fff;border:1px solid #24518a;border-radius:12px;padding:14px;font:inherit;resize:vertical}
+    button{background:#0878ee;color:white;border:0;border-radius:10px;padding:13px 20px;font-weight:700;margin-top:10px}
+    button:disabled{opacity:.55}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    footer{color:#8298b8;font-size:12px;margin-top:25px}
+    code{color:#8ec5ff}
+  </style>
+</head>
+<body>
+  <header><div class="brand">INTRU<span>SION</span> IA</div><div class="muted">Ingénierie informatique</div></header>
+  <main>
+    <h1>Construis. Analyse. Protège.</h1>
+    <p class="muted">Assistant spécialisé en programmation et cybersécurité défensive.</p>
+    <div id="messages" aria-live="polite">
+      <div class="bubble">Bienvenue sur INTRUSION IA. Décris ton problème informatique ou colle ton code.</div>
+    </div>
+    <textarea id="prompt" placeholder="Exemple : analyse ce code JavaScript et explique les erreurs…"></textarea>
+    <div class="row">
+      <span class="muted" id="status">Prêt</span>
+      <button id="send">Envoyer</button>
+    </div>
+    <footer>Version de démarrage. La connexion Gmail, l'administration, les historiques persistants, les outils de recherche et les générateurs spécialisés ne sont pas encore inclus.</footer>
+  </main>
+  <script>
+    const messages = document.getElementById("messages");
+    const promptBox = document.getElementById("prompt");
+    const send = document.getElementById("send");
+    const status = document.getElementById("status");
+    function bubble(text, cls="bubble") {
+      const el=document.createElement("div"); el.className=cls; el.textContent=text; messages.appendChild(el); el.scrollIntoView({behavior:"smooth",block:"end"});
+    }
+    send.addEventListener("click", async () => {
+      const message=promptBox.value.trim(); if(!message) return;
+      bubble(message,"bubble user"); promptBox.value=""; send.disabled=true; status.textContent="INTRUSION IA réfléchit…";
+      try {
+        const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
+        const data=await response.json();
+        if(!response.ok) throw new Error(data.error || "Erreur du serveur");
+        bubble(data.answer || "Réponse vide.");
+      } catch(err) { bubble("Erreur : "+err.message); }
+      finally { send.disabled=false; status.textContent="Prêt"; promptBox.focus(); }
+    });
+    promptBox.addEventListener("keydown", e => { if(e.key==="Enter" && !e.shiftKey){e.preventDefault();send.click();} });
+  </script>
+</body>
+</html>
