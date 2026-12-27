@@ -18,8 +18,8 @@
     .bubble{padding:15px 17px;border:1px solid #1b3e70;background:#09172b;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
     .user{border-color:#176fd0;background:#0b2342}
     textarea{width:100%;min-height:110px;background:#071326;color:#fff;border:1px solid #24518a;border-radius:12px;padding:14px;font:inherit;resize:vertical}
-    button{background:#0878ee;color:white;border:0;border-radius:10px;padding:13px 20px;font-weight:700;margin-top:10px}
-    button:disabled{opacity:.55}
+    button{background:#0878ee;color:white;border:0;border-radius:10px;padding:13px 20px;font-weight:700;margin-top:10px;cursor:pointer}
+    button:disabled{opacity:.55;cursor:not-allowed}
     .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
     footer{color:#8298b8;font-size:12px;margin-top:25px}
     code{color:#8ec5ff}
@@ -36,7 +36,7 @@
     <textarea id="prompt" placeholder="Exemple : analyse ce code JavaScript et explique les erreurs…"></textarea>
     <div class="row">
       <span class="muted" id="status">Prêt</span>
-      <button id="send">Envoyer</button>
+      <button id="send" type="button">Envoyer</button>
     </div>
     <footer>Version de démarrage. La connexion Gmail, l'administration, les historiques persistants, les outils de recherche et les générateurs spécialisés ne sont pas encore inclus.</footer>
   </main>
@@ -45,21 +45,61 @@
     const promptBox = document.getElementById("prompt");
     const send = document.getElementById("send");
     const status = document.getElementById("status");
-    function bubble(text, cls="bubble") {
-      const el=document.createElement("div"); el.className=cls; el.textContent=text; messages.appendChild(el); el.scrollIntoView({behavior:"smooth",block:"end"});
+
+    function bubble(text, cls = "bubble") {
+      const el = document.createElement("div");
+      el.className = cls;
+      el.textContent = text;
+      messages.appendChild(el);
+      el.scrollIntoView({ behavior: "smooth", block: "end" });
     }
+
     send.addEventListener("click", async () => {
-      const message=promptBox.value.trim(); if(!message) return;
-      bubble(message,"bubble user"); promptBox.value=""; send.disabled=true; status.textContent="INTRUSION IA réfléchit…";
+      const message = promptBox.value.trim();
+      if (!message) return;
+
+      bubble(message, "bubble user");
+      promptBox.value = "";
+      send.disabled = true;
+      status.textContent = "INTRUSION IA réfléchit…";
+
       try {
-        const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
-        const data=await response.json();
-        if(!response.ok) throw new Error(data.error || "Erreur du serveur");
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message })
+        });
+
+        const rawText = await response.text();
+        let data = {};
+        if (rawText) {
+          try {
+            data = JSON.parse(rawText);
+          } catch {
+            throw new Error(`Réponse non-JSON (${response.status}) : ${rawText.slice(0, 140)}`);
+          }
+        }
+
+        if (!response.ok) {
+          throw new Error(data.error || `Erreur HTTP ${response.status}`);
+        }
+
         bubble(data.answer || "Réponse vide.");
-      } catch(err) { bubble("Erreur : "+err.message); }
-      finally { send.disabled=false; status.textContent="Prêt"; promptBox.focus(); }
+      } catch (err) {
+        bubble("Erreur : " + err.message);
+      } finally {
+        send.disabled = false;
+        status.textContent = "Prêt";
+        promptBox.focus();
+      }
     });
-    promptBox.addEventListener("keydown", e => { if(e.key==="Enter" && !e.shiftKey){e.preventDefault();send.click();} });
+
+    promptBox.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        send.click();
+      }
+    });
   </script>
 </body>
 </html>
